@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dapur happy kitchen</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff8f0;--card:rgba(255,255,255,0.7);--text:#333;--gradient:linear-gradient(135deg,#ff9a8b 0%,#ff6a88 100%)}
+body.dark{--bg:#0a0a0f;--card:rgba(255,255,255,0.05);--text:#fff}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif}
+body{background:var(--bg);color:var(--text);transition:0.4s}
+header{background:var(--gradient);color:white;text-align:center;padding:3rem 1rem}
+#progress{position:fixed;top:0;left:0;height:4px;background:var(--gradient);z-index:9999;width:0%}
+#loader{position:fixed;inset:0;background:var(--bg);z-index:99999;display:flex;align-items:center;justify-content:center;flex-direction:column}
+#loader.hide{opacity:0;pointer-events:none}
+.loading-bar{width:240px;height:4px;background:rgba(0,0,0,0.1);border-radius:10px;overflow:hidden;margin-top:20px}
+.loading-fill{height:100%;background:var(--gradient);width:0%;transition:width 2s}
+.container{max-width:1100px;margin:2rem auto;padding:0 1rem}
+.search-box{text-align:center;margin-bottom:2rem}
+.search-box input{width:100%;max-width:400px;padding:14px 24px;border:none;background:var(--card);border-radius:30px;font-size:1rem;outline:none;color:var(--text);box-shadow:0 5px 15px rgba(0,0,0,0.1)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:2rem}
+.card{background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,0.08);transition:0.4s;cursor:pointer}
+.card:hover{transform:translateY(-10px) scale(1.03);box-shadow:0 20px 40px rgba(255,106,136,0.3)}
+.card img{width:100%;height:220px;object-fit:cover}
+.card-content{padding:1.5rem}
+.card h3{background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:0.5rem;font-weight:700}
+.badge{display:inline-block;background:var(--gradient);color:white;padding:5px 12px;border-radius:20px;font-size:0.8rem;margin-right:5px;font-weight:600}
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);backdrop-filter:blur(10px);justify-content:center;align-items:center;z-index:1000;padding:1rem}
+.modal-content{background:var(--card);backdrop-filter:blur(30px);max-width:700px;width:100%;border-radius:25px;max-height:90vh;overflow-y:auto;padding:2rem;position:relative}
+.close{position:absolute;top:15px;right:20px;font-size:2rem;cursor:pointer;background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.modal img{width:100%;border-radius:15px;margin:1rem 0}
+.timer-box{background:var(--gradient);color:white;padding:1.5rem;border-radius:20px;text-align:center;margin:1.5rem 0}
+.timer-display{font-size:3rem;font-weight:bold;font-family:'Space Grotesk',monospace}
+.timer-btn{background:white;color:#ff6a88;border:none;padding:10px 25px;border-radius:25px;margin:5px;font-weight:bold;cursor:pointer}
+#backTop{position:fixed;bottom:30px;right:30px;width:55px;height:55px;border-radius:50%;background:var(--gradient);color:white;border:none;font-size:1.5rem;cursor:pointer;display:none;align-items:center;justify-content:center;z-index:100}
+#backTop.show{display:flex}
+#themeToggle{position:fixed;bottom:30px;left:30px;width:55px;height:55px;border-radius:50%;background:var(--gradient);color:white;border:none;font-size:1.5rem;cursor:pointer;z-index:100}
+.reveal{opacity:0;transform:translateY(50px);transition:0.8s}
+.reveal.active{opacity:1;transform:translateY(0)}
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <h1 style="font-size:3rem;background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent">👩‍🍳 happy kitchen</h1>
+  <div class="loading-bar"><div class="loading-fill" id="loadingFill"></div></div>
+</div>
+
+<div id="progress"></div>
+
+<header class="reveal">
+  <h1>👩‍🍳 happy kitchen</h1>
+  <p>Resep masakan rumahan yg gampang + anti gagal</p>
+</header>
+
+<div class="container">
+  <div class="search-box reveal">
+    <input type="text" id="search" placeholder="🔍 Cari resep...">
+  </div>
+  <div class="grid" id="recipeGrid"></div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal()">&times;</span>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<footer style="text-align:center;padding:2rem;color:#888">created by kizzu-coder</footer>
+
+<button id="backTop">↑</button>
+<button id="themeToggle">🌙</button>
+
+<script>
+const recipes=[
+{id:1,title:"Ayam Goreng Crispy",time:"30 menit",level:"Gampang",img:"https://files.catbox.moe/qrnu4h.jpg",bahan:["500g ayam potong","5 siung bawang putih, haluskan","1 sdm garam","1 sdt merica","100g tepung terigu","50g tepung maizena"],cara:["Marinasi ayam pake bawang putih, garam, merica 15 menit.","Campur tepung terigu + maizena di wadah.","Balur ayam ke tepung, tekan-tekan biar keriting.","Goreng di minyak panas api sedang sampe kuning keemasan.","Tiriskan, sajikan anget sama sambal."]},
+{id:2,title:"Sambal Terasi Mantul",time:"15 menit",level:"Gampang",img:"https://files.catbox.moe/t3xy3m.jpg",bahan:["10 cabai merah","5 cabai rawit","3 siung bawang merah","2 siung bawang putih","1 sdt terasi bakar","Garam + gula secukupnya"],cara:["Goreng semua bahan kecuali garam gula sampe layu.","Ulek semua bahan sampe halus.","Kasih garam + gula, cicipin.","Sambal siap nemenin nasi anget + ayam goreng tadi."]},
+{id:3,title:"Telur Dadar Padang",time:"10 menit",level:"Gampang",img:"https://files.catbox.moe/whs83d.jpg",bahan:["3 butir telur","3 sdm kelapa parut sangrai","2 batang daun bawang, iris","3 cabai merah, iris","Garam + kaldu bubuk"],cara:["Kocok telur, masukin semua bahan.","Panaskan minyak banyak di wajan.","Tuang adonan, goreng pake api kecil biar mateng sampe dalem.","Balik hati-hati, goreng sampe garing pinggirnya."]},
+{id:4,title:"Macaron Sederhana",time:"90 menit",level:"Sedikit susah",img:"https://files.catbox.moe/9v8y5u.jpg",bahan:["100 gram gula halus","100 gram tepung almond","2 putih telur","50 gram gula pasir","Pewarna makanan","Buttercream: 100g mentega + 50g gula halus"],cara:["Ayak tepung almond + gula halus.","Kocok putih telur + gula sampe kaku.","Campur adonan aduk lipat.","Semprot bulat, diamkan 30 menit.","Panggang 140C 15 menit.","Isi buttercream."]},
+{id:5,title:"Gudeg Jogja",time:"120 menit",level:"Sedikit susah",img:"https://files.catbox.moe/qwtd82.jpg",bahan:["1 kg nangka muda","500ml santan kental","10 bawang merah","5 bawang putih","3 kemiri","2 sdm gula merah","Daun salam, lengkuas, garam"],cara:["Haluskan bumbu, tumis harum.","Masukkan nangka, aduk rata.","Tuang santan + gula merah + daun salam.","Masak api kecil 2 jam sampe coklat.","Sajikan sama ayam suwir."]},
+{id:6,title:"Ayam Penyet Sambal Bawang",time:"40 menit",level:"Gampang",img:"https://files.catbox.moe/12l132.jpg",bahan:["1/2 ekor ayam, ungkep","15 cabai rawit","5 siung bawang merah","3 siung bawang putih","Garam, gula, jeruk limau"],cara:["Goreng ayam ungkep sampe garing.","Goreng cabai + bawang sampe layu.","Ulek kasar cabai bawang + garam gula.","Penyet ayam di atas sambal.","Kasih perasan jeruk."]},
+{id:7,title:"Lotek Sunda",time:"25 menit",level:"Gampang",img:"https://images.unsplash.com/photo-1540420773420-3366772f4999?w=600",bahan:["Kangkung, kacang panjang, bayam","100g kacang tanah goreng","3 cabai merah, 5 rawit","2 bawang putih","Gula merah, asam jawa, garam"],cara:["Rebus sayur sebentar, tiriskan.","Ulek kacang + cabai + bawang + gula.","Kasih air anget sampe kental.","Siran ke sayur, aduk rata."]},
+{id:8,title:"Rawon Surabaya",time:"90 menit",level:"Sedikit susah",img:"https://files.catbox.moe/bd13s5.jpg",bahan:["500g daging sapi","5 butir keluak","8 bawang merah","4 bawang putih","Sereh, lengkuas, daun jeruk","Garam, gula"],cara:["Rebus daging sampe empuk.","Haluskan bumbu + keluak, tumis.","Masukkan ke kaldu, masak 30 menit.","Bumbui garam gula."]},
+{id:9,title:"Batagor Bandung",time:"35 menit",level:"Gampang",img:"https://images.unsplash.com/photo-1569562211093-4ed0d0758f12?w=600",bahan:["250g ikan tenggiri","100g sagu","Kulit pangsit","Tahu putih","Bumbu kacang"],cara:["Campur ikan + sagu.","Isi kulit + tahu, kukus 20 menit.","Goreng sebentar.","Ulek bumbu kacang."]},
+{id:10,title:"Sayur Asem Sunda",time:"30 menit",level:"Gampang",img:"https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=600",bahan:["Jagung, labu siam","Kacang panjang, melinjo","6 bawang merah, 3 bawang putih","Cabai, asam jawa, gula merah"],cara:["Rebus air + bumbu sampe mendidih.","Masukkan jagung + labu 10 menit.","Masukin kacang + melinjo.","Kasih asam + gula."]},
+{id:11,title:"Tongkol Suwir Kemangi",time:"30 menit",level:"Gampang",img:"https://files.catbox.moe/07kgzs.jpg",bahan:["2 ekor tongkol","2 ikat kemangi","8 bawang merah","4 bawang putih","10 cabai merah","8 rawit"],cara:["Suwir tongkol buang duri.","Tumis bawang sampe harum.","Masukkan cabai, tumis layu.","Masukin tongkol, bumbuin.","Terakhir masukin kemangi."]},
+{id:12,title:"Manisan Kolang Kaling",time:"40 menit",level:"Gampang",img:"https://files.catbox.moe/4uay1m.jpg",bahan:["500g kolang kaling","200g gula pasir","2 daun pandan","Pewarna","Air 500ml"],cara:["Rebus kolang 10 menit.","Masak air + gula + pandan.","Masukin kolang + pewarna.","Diamkan 1 malam."]},
+{id:13,title:"Asinan Mangga Muda",time:"20 menit",level:"Gampang",img:"https://files.catbox.moe/5j2bft.jpg",bahan:["2 mangga muda","5 rawit","3 bawang putih","Garam, gula, terasi","Air asam jawa"],cara:["Ulek cabai + bawang + terasi.","Campur ke mangga, aduk.","Kasih air asam jawa.","Diamkan 30 menit kulkas."]},
+{id:14,title:"Manisan Belimbing Wuluh",time:"35 menit",level:"Gampang",img:"https://files.catbox.moe/cmfj84.jpg",bahan:["250g belimbing","200g gula","3 iris jahe","Air 400ml","Garam"],cara:["Cuci belah 2, rendam garam.","Rebus air + gula + jahe.","Masukin belimbing 15 menit."]},
+{id:15,title:"Manisan Kedondong",time:"30 menit",level:"Gampang",img:"https://files.catbox.moe/2q43nt.jpg",bahan:["4 kedondong","150g gula","5 rawit iris","1 sdt garam"],cara:["Remas garam sampe lemes.","Campur gula + cabai.","Masukin kedondong, diamkan 2 jam."]},
+{id:16,title:"Es Teh Susu Jelly",time:"15 menit",level:"Gampang",img:"https://files.catbox.moe/f2us9c.jpg",bahan:["2 teh celup","100ml SKM","3 sdm gula","Jelly cincau","Es batu"],cara:["Seduh teh + gula, dinginkan.","Masukin SKM, aduk.","Tuang ke gelas + jelly + es."]},
+{id:17,title:"Es Kunyit Asem",time:"25 menit",level:"Gampang",img:"https://files.catbox.moe/1s3sl9.jpg",bahan:["100g kunyit bakar","50g asam jawa","150g gula merah","3 sdm gula pasir","Pandan, air 1L"],cara:["Rebus semua 15 menit.","Saring, tambah gula.","Dinginkan, sajikan es batu."]},
+{id:18,title:"Wedang Jahe Sereh",time:"15 menit",level:"Gampang",img:"https://files.catbox.moe/csr0y2.jpg",bahan:["5 ruas jahe","2 sereh","100g gula merah","Air 500ml","Madu"],cara:["Rebus air + jahe + sereh + gula.","Saring, tuang gelas.","Kasih madu pas anget."]},
+{id:19,title:"Es Cincau Susu Gula Merah",time:"10 menit",level:"Gampang",img:"https://files.catbox.moe/2gmooh.jpg",bahan:["1 balok cincau","200ml susu UHT","5 sdm gula merah","Es batu","Selasih"],cara:["Larutkan gula merah.","Tata cincau + es.","Tuang gula + susu."]},
+{id:20,title:"Mango Sticky Rice",time:"90 menit",level:"Sedikit susah",img:"https://files.catbox.moe/xrp94d.jpg",bahan:["250g ketan","2 mangga","200ml santan","4 sdm gula","1/2 sdt garam","Pandan","Saus: 150ml santan + gula + maizena"],cara:["Rendam kukus ketan 20 menit.","Siram santan manis, diamkan.","Kukus lagi 20 menit.","Sajikan mangga + saus."]},
+{id:21,title:"Puding Mangga Vanila",time:"30 menit",level:"Gampang",img:"https://files.catbox.moe/3bot9x.jpeg",bahan:["Puding mangga Nutrijell","Nutrisari mangga","500ml air","50g SKM","2 sdm gula","Puding vanila"],cara:["Masak layer mangga, tuang setengah.","Masak layer vanila.","Tuang di atas layer mangga."]},
+{id:22,title:"Nasi Daun Jeruk",time:"25 menit",level:"Gampang",img:"https://files.catbox.moe/zbij7f.jpg",bahan:["600g nasi hangat","2 sdm margarin","5 bawang putih","6-8 daun jeruk","1/2 sdt kaldu","1.5 sdt garam"],cara:["Tumis bawang + daun jeruk.","Tuangkan ke nasi hangat.","Masukkan garam + kaldu, aduk rata."]}];
+
+let timerInterval=null,timerSeconds=0;
+const grid=document.getElementById('recipeGrid'),modal=document.getElementById('modal'),modalBody=document.getElementById('modalBody'),search=document.getElementById('search');
+
+setTimeout(()=>{document.getElementById('loadingFill').style.width='100%';setTimeout(()=>document.getElementById('loader').classList.add('hide'),2000)},100);
+
+function showRecipes(list){
+  grid.innerHTML='';
+  list.forEach((r,i)=>{
+    grid.innerHTML+=`<div class="card reveal" style="transition-delay:${i*0.05}s" onclick="openModal(${r.id})"><img src="${r.img}"><div class="card-content"><h3>${r.title}</h3><span class="badge">⏱ ${r.time}</span><span class="badge">${r.level}</span></div></div>`;
+  });
+  setTimeout(()=>document.querySelectorAll('.reveal').forEach(el=>{if(el.getBoundingClientRect().top<window.innerHeight-100)el.classList.add('active')}),100);
+}
+
+function parseTimeToSeconds(t){const m=t.match(/(\d+)/);return (m?parseInt(m[1]):30)*60}
+function formatTime(s){const m=Math.floor(s/60),sec=s%60;return`${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`}
+
+function startTimer(){if(timerInterval)clearInterval(timerInterval);timerInterval=setInterval(()=>{if(timerSeconds>0){timerSeconds--;document.getElementById('timerDisplay').textContent=formatTime(timerSeconds)}else{clearInterval(timerInterval);alert('⏰ Waktunya habis!')}},1000)}
+function pauseTimer(){clearInterval(timerInterval);timerInterval=null}
+function resetTimer(){clearInterval(timerInterval);timerInterval=null;timerSeconds=parseTimeToSeconds(document.getElementById('timerDisplay').dataset.original);document.getElementById('timerDisplay').textContent=formatTime(timerSeconds)}
+
+function openModal(id){
+  const r=recipes.find(x=>x.id===id);
+  timerSeconds=parseTimeToSeconds(r.time);
+  modalBody.innerHTML=`<h2 style="background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-size:2rem;margin-bottom:1rem">${r.title}</h2><img src="${r.img}"><p><b>Waktu:</b> ${r.time} | <b>Level:</b> ${r.level}</p><div class="timer-box"><p>⏱ Timer Masak</p><div class="timer-display" id="timerDisplay" data-original="${r.time}">${formatTime(timerSeconds)}</div><div><button class="timer-btn" onclick="startTimer()">Mulai</button><button class="timer-btn" onclick="pauseTimer()">Jeda</button><button class="timer-btn" onclick="resetTimer()">Reset</button></div></div><h3 style="margin-top:1.5rem;background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Bahan:</h3><ul>${r.bahan.map(b=>`<li>${b}</li>`).join('')}</ul><h3 style="margin-top:1.5rem;background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Cara:</h3><ol>${r.cara.map(c=>`<li>${c}</li>`).join('')}</ol>`;
+  modal.style.display='flex';
+}
+
+function closeModal(){modal.style.display='none';clearInterval(timerInterval)}
+search.oninput=e=>{const q=e.target.value.toLowerCase();showRecipes(recipes.filter(r=>r.title.toLowerCase().includes(q)||r.bahan.join(' ').toLowerCase().includes(q)))}
+modal.onclick=e=>{if(e.target===modal)closeModal()}
+window.onscroll=()=>{document.getElementById('progress').style.width=window.scrollY/(document.documentElement.scrollHeight-window.innerHeight)*100+'%';document.getElementById('backTop').classList.toggle('show',window.scrollY>500);document.querySelectorAll('.reveal').forEach(el=>{if(el.getBoundingClientRect().top<window.innerHeight-100)el.classList.add('active')})}
+document.getElementById('backTop').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+let dark=false;document.getElementById('themeToggle').onclick=()=>{dark=!dark;document.body.classList.toggle('dark');document.getElementById('themeToggle').textContent=dark?'☀️':'🌙'};
+showRecipes(recipes);
+</script>
+</body>
+</html>
